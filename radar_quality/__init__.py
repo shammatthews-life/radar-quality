@@ -18,6 +18,7 @@ from .core import (
     validate_dataset_path,
     write_profile_report,
 )
+from .dashboard_report import generate_dashboard_report
 from .report import ProfileReport, profile
 
 __all__ = [
@@ -31,6 +32,7 @@ __all__ = [
     "count_duplicate_rows",
     "geographic_grid",
     "generate_local_summary",
+    "generate_dashboard_report",
     "preview_dataset",
     "profile",
     "profile_column",
