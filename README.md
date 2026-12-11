@@ -105,8 +105,7 @@ print(result)
 
 ## Use from another project
 
-After this repository is pushed to GitHub, install it directly from the
-repository:
+Install directly from this public GitHub repository:
 
 ```powershell
 python -m pip install "git+https://github.com/shammatthews-life/radar-quality.git"
