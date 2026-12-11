@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "radar-quality"
 version = "0.1.0"
-description = "DuckDB-backed data-quality profiling with interactive HTML and JSON reports"
+description = "Reusable data-quality profiling and Streamlit analytics dashboards"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -14,6 +14,12 @@ dependencies = [
     "openpyxl>=3.1,<4",
     "pandas>=2.2,<3",
     "plotly>=5.24,<7",
+]
+
+[project.optional-dependencies]
+dashboard = [
+    "scikit-learn>=1.5,<2",
+    "streamlit>=1.40,<2",
 ]
 
 [tool.setuptools]

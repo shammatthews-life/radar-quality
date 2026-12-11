@@ -6,6 +6,7 @@ import duckdb
 import pandas as pd
 
 from radar_quality import (
+    aggregate_coordinates,
     clean_dataset,
     count_duplicate_rows,
     correlation_matrix,
@@ -129,6 +130,31 @@ class DataQualityTests(unittest.TestCase):
         self.assertEqual(int(grid.loc[0, "observations"]), 2)
         self.assertAlmostEqual(float(grid.loc[0, "latitude"]), -23.55)
         self.assertAlmostEqual(float(grid.loc[0, "longitude"]), -46.63)
+
+    def test_dashboard_coordinate_aggregation_rounds_and_counts_cells(self):
+        frame = pd.DataFrame(
+            {
+                "lat": [-23.5505, -23.5510, 100.0],
+                "lon": [-46.6333, -46.6331, 200.0],
+                "late": ["yes", "no", "yes"],
+                "score": [0.8, 0.2, 0.99],
+            }
+        )
+
+        cells = aggregate_coordinates(
+            frame,
+            "lat",
+            "lon",
+            precision=2,
+            target_column="late",
+            positive_value="yes",
+            score_column="score",
+        )
+
+        self.assertEqual(len(cells), 1)
+        self.assertEqual(int(cells.loc[0, "observations"]), 2)
+        self.assertAlmostEqual(float(cells.loc[0, "positive_rate"]), 0.5)
+        self.assertAlmostEqual(float(cells.loc[0, "average_score"]), 0.5)
 
     def test_high_cardinality_categories_skip_unhelpful_frequency_breakdown(self):
         source = Path(self.temporary_directory.name) / "ids.csv"

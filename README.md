@@ -1,9 +1,10 @@
 # Radar Quality
 
-**A reusable Python data-quality profiler that turns a Pandas DataFrame or local
-CSV, TSV, Parquet, or Excel file into an interactive HTML report or aggregate
-JSON.** This is the library behind the Delivery Risk Radar Data Quality Studio;
-it can also be used independently in notebooks, scripts, and other apps.
+**A reusable Python analytics library for local tabular data.** Generate a
+multi-page Streamlit dashboard for operations, risk review, model evaluation,
+location analysis, an analyst workbench, and data quality—or create a
+standalone HTML/JSON data profile. Use it with a Pandas DataFrame or local CSV,
+TSV, Parquet, or Excel file.
 
 ![Interactive Radar Quality HTML report preview](assets/report-preview.png)
 
@@ -19,6 +20,60 @@ for dataset-level KPIs, **Data health** for missingness and numeric checks,
 **Relationships** for correlation rankings and numeric summaries. It avoids a
 single composite “quality score” because acceptable values depend on business
 rules that the profiler cannot infer.
+
+## Run the multi-page Streamlit dashboard
+
+The optional dashboard recreates the interactive, browser-based workflow with
+generic columns rather than assuming the Olist schema. It contains **Operations
+overview**, **Risk queue**, **Model lab**, **Locations & drivers**, **Analyst
+workbench**, and **Data Quality Studio**. Upload a dataset in the app, or enter
+a local path. Mapping an outcome, positive class, score, date, and coordinate
+fields is optional and is done in the sidebar.
+
+Install the dashboard extra in the active environment:
+
+```powershell
+python -m pip install -e ".[dashboard]"
+```
+
+Then launch the app from this repository:
+
+```powershell
+python -m streamlit run .\radar_quality\streamlit_app.py
+```
+
+No PowerShell activation is required. If this workspace's original Olist app
+is already using port 8501, choose another port:
+
+```powershell
+python -m streamlit run .\radar_quality\streamlit_app.py --server.port 8502
+```
+
+The **Model lab** evaluates a supplied score or, when requested, trains
+logistic-regression and random-forest baselines using the selected binary
+outcome and features. Choose a time column for a chronological train,
+validation, and test split. Only use fields available at prediction time;
+results are exploratory, not production recommendations. **Locations & drivers**
+requires latitude and longitude columns and maps rounded coordinate aggregates,
+not individual addresses. The dashboard loads data into memory and supports
+local-path files up to 256 MB. Browser uploads follow Streamlit's upload limit
+(200 MB by default); use `profile()` for larger local files.
+
+To embed the dashboard in your own Streamlit app:
+
+```python
+import pandas as pd
+import streamlit as st
+
+from radar_quality import render_dashboard
+
+orders = pd.read_csv(r"D:\data\orders.csv")
+render_dashboard(orders, title="Order Operations")
+```
+
+`render_dashboard()` must be called from a Streamlit script. The standalone
+app and the dashboard feature extra are optional; the core HTML profiler does
+not require Streamlit or scikit-learn.
 
 ## Install
 
