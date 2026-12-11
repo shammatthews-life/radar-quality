@@ -28,6 +28,26 @@ Editable installation is useful while developing. For a normal local install,
 use `python -m pip install .`. Dependencies and package metadata are defined in
 [`pyproject.toml`](pyproject.toml).
 
+## Run the screen-recording demo
+
+The repository includes [`demo.py`](demo.py), which profiles the Olist
+order-items CSV in the neighboring project data folder and opens the generated
+interactive report in your browser:
+
+```powershell
+python demo.py
+```
+
+By default, the report is saved to `output/radar-quality-olist-demo.html`.
+Provide a different supported file with:
+
+```powershell
+python demo.py --data "D:\data\your-file.csv"
+```
+
+Suppress browser launch with `--no-open`. The `output/` folder is local and
+Git-ignored.
+
 ## Use with a DataFrame
 
 ```python
