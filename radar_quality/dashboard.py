@@ -24,12 +24,24 @@ _LON_NAME = re.compile(r"(^lon$|^lng$|longitude$)", re.I)
 _STYLE = """
 <style>
 .stApp { background: #F5F8FC; color: #102A43; }
+header[data-testid="stHeader"] { background: #F5F8FC; }
 [data-testid="stSidebar"] { background: #102A43; }
 [data-testid="stSidebar"] * { color: #EAF1F8 !important; }
+[data-testid="stMain"] [data-testid="stWidgetLabel"],
+[data-testid="stMain"] [data-testid="stWidgetLabel"] *,
+[data-testid="stMain"] [data-testid="stCaptionContainer"] {
+  color: #475569 !important;
+}
 h1, h2, h3 { letter-spacing: -.025em; }
 [data-testid="stMetric"] {
-  background: #FFFFFF; border: 1px solid #E5EDF5; padding: 16px 18px;
+  background: #FFFFFF; border: 1px solid #E5EDF5; padding: 14px 12px;
   border-radius: 14px; box-shadow: 0 3px 14px rgba(16,42,67,.035);
+}
+[data-testid="stMetricLabel"] {
+  color: #64748B !important; font-size: .72rem !important;
+}
+[data-testid="stMetricValue"] {
+  color: #102A43 !important; font-size: clamp(1.1rem, 2.1vw, 1.8rem) !important;
 }
 .radar-hero {
   background: linear-gradient(115deg, #102A43 0%, #15486B 58%, #167D8D 100%);
@@ -42,6 +54,13 @@ h1, h2, h3 { letter-spacing: -.025em; }
 }
 .radar-hero h1 { color: #FFFFFF; margin: 5px 0; }
 .radar-hero p { color: #D7E8F4; margin: 0; }
+div[data-testid="stTabs"] button,
+div[data-testid="stTabs"] button * { color: #64748B !important; }
+div[data-testid="stTabs"] button:not([aria-selected="true"]) {
+  opacity: 1 !important;
+}
+div[data-testid="stTabs"] button[aria-selected="true"],
+div[data-testid="stTabs"] button[aria-selected="true"] * { color: #0F766E !important; }
 </style>
 """
 
@@ -457,8 +476,26 @@ def _style_figure(figure: go.Figure, height: int = 360) -> go.Figure:
         title_font=dict(size=17, color="#102A43"),
         legend_title_text="",
     )
-    figure.update_xaxes(showgrid=False, linecolor="#E5EDF5", zeroline=False)
-    figure.update_yaxes(showgrid=True, gridcolor="#EAF0F6", zeroline=False)
+    figure.update_xaxes(
+        showgrid=False,
+        linecolor="#E5EDF5",
+        zeroline=False,
+        tickfont_color="#64748B",
+        title_font_color="#475569",
+    )
+    figure.update_yaxes(
+        showgrid=True,
+        gridcolor="#EAF0F6",
+        zeroline=False,
+        tickfont_color="#64748B",
+        title_font_color="#475569",
+    )
+    figure.update_coloraxes(
+        colorbar=dict(
+            tickfont=dict(color="#64748B"),
+            title=dict(font=dict(color="#475569")),
+        )
+    )
     return figure
 
 

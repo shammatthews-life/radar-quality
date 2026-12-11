@@ -75,6 +75,84 @@ render_dashboard(orders, title="Order Operations")
 app and the dashboard feature extra are optional; the core HTML profiler does
 not require Streamlit or scikit-learn.
 
+### Run the reusable dashboard with your own dataset
+
+The bundled example is a small Streamlit entry point that calls the library;
+it does not contain or require the Olist sample used for the screenshots:
+
+```powershell
+Set-Location "D:\path\to\radar-quality"
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dashboard]"
+.\.venv\Scripts\python.exe -m streamlit run .\examples\library_dashboard.py --server.port 8502
+```
+
+Open `http://localhost:8502`, enter the full path to a local CSV, TSV,
+Parquet, or XLSX file, and press Enter. The app infers likely date, category,
+numeric, target, and coordinate columns; verify those selections in the
+sidebar before interpreting results. Map latitude and longitude, the binary
+outcome and positive class, and an existing score there when those fields are
+available. These mappings are optional.
+
+The example accepts a file path; the standalone app at
+`radar_quality/streamlit_app.py` also accepts a browser upload. Both dashboard
+entry points load the full dataset into memory and are intended for files up
+to 256 MB (uploads have Streamlit's separate 200 MB default limit). For larger
+local CSV, TSV, or Parquet files, use `profile(path)` to scan with DuckDB
+instead of opening the interactive dashboard.
+
+### Dashboard pages
+
+The dashboard is schema-agnostic: it does not assume Olist field names. These
+screenshots use a local 18,000-row Olist-derived delivery sample; that sample
+is intentionally not included in this repository. Metrics and model
+performance will change with your data, field mappings, filters, and model
+settings.
+
+**Operations overview** summarizes row count, field count, completeness, and
+missing cells, then provides time trends, group comparisons, and a field
+quality snapshot.
+
+![Operations overview](assets/dashboard-pages/operations-overview.png)
+
+**Risk queue** ranks records using a supplied score or a trained baseline,
+lets analysts filter by categories, select columns, and download the resulting
+queue. The default queue is a review-capacity slice; a risk score is not
+automatically a calibrated probability.
+
+![Risk queue](assets/dashboard-pages/risk-queue.png)
+
+**Model lab** evaluates a supplied score or trains logistic-regression and
+random-forest baselines. When a date field is selected, it uses chronological
+training, validation, and test partitions. Review the positive-class recall,
+precision at review capacity, false positives, missed positives, and confusion
+matrix. Only include features available at the intended prediction time;
+the library cannot determine whether a feature leaks future information.
+
+![Model lab](assets/dashboard-pages/model-lab.png)
+
+**Locations & drivers** requires mapped latitude and longitude fields. It
+rounds and aggregates coordinate cells before mapping, with controls for
+aggregation detail, cell limits, and the displayed measure. It does not plot
+individual records or prove that a location causes an outcome.
+
+![Locations and drivers](assets/dashboard-pages/locations-drivers.png)
+
+**Analyst workbench** supports category and date filtering, group breakdowns,
+top-group ranking, numeric measures, and a filtered numeric relationship
+explorer. Grouped results can be downloaded as CSV. Correlation is descriptive,
+not causal.
+
+![Analyst workbench](assets/dashboard-pages/analyst-workbench.png)
+
+**Data Quality Studio** reports completeness, nulls/blanks, duplicate rows,
+column types, distinct-value estimates, and missingness. Inspect a field's
+distribution, download the profile, or preview text trimming, blank-to-null
+conversion, and duplicate removal before downloading a separate cleaned copy.
+The source dataset is not modified.
+
+![Data Quality Studio](assets/dashboard-pages/data-quality-studio.png)
+
 ## Install
 
 Python 3.10 or later is required. From this repository:
@@ -249,6 +327,13 @@ Install directly from this public GitHub repository:
 
 ```powershell
 python -m pip install "git+https://github.com/shammatthews-life/radar-quality.git"
+```
+
+For the interactive Streamlit dashboard, install its optional dependencies as
+well:
+
+```powershell
+python -m pip install "radar-quality[dashboard] @ git+https://github.com/shammatthews-life/radar-quality.git"
 ```
 
 The package can also be built as a wheel:
