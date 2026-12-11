@@ -1,0 +1,169 @@
+# Radar Quality
+
+**A reusable Python data-quality profiler that turns a Pandas DataFrame or local
+CSV, TSV, Parquet, or Excel file into an interactive HTML report or aggregate
+JSON.** This is the library behind the Delivery Risk Radar Data Quality Studio;
+it can also be used independently in notebooks, scripts, and other apps.
+
+![Interactive Radar Quality HTML report preview](assets/report-preview.png)
+
+The standalone HTML report embeds its Plotly charts, so it works offline. It
+shows completeness, null and blank counts, column types, approximate
+cardinality, numeric summaries, review flags, missingness, and (when enabled)
+a numeric correlation matrix. It does not embed source rows. Correlations and
+distribution signals are descriptive, not causal findings or proof of bias.
+
+## Install
+
+Python 3.10 or later is required. From this repository:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e .
+```
+
+Editable installation is useful while developing. For a normal local install,
+use `python -m pip install .`. Dependencies and package metadata are defined in
+[`pyproject.toml`](pyproject.toml).
+
+## Use with a DataFrame
+
+```python
+import pandas as pd
+from radar_quality import profile
+
+orders = pd.read_csv(r"D:\data\orders.csv")
+report = profile(orders, title="Orders quality profile")
+
+print(report.summary)
+print(report.columns)
+report.to_file(r"D:\reports\orders-quality.html")
+report.to_file(r"D:\reports\orders-quality.json")
+```
+
+`report.summary` provides row/column counts, completeness, missing-cell count,
+duplicate-check status, and input format. `report.columns` is a Pandas
+DataFrame with per-column types, missingness, approximate distinct counts,
+numeric summaries, and review flags.
+
+## Use directly on files
+
+For larger local CSV, TSV, and Parquet files, pass the path directly. DuckDB
+scans the source without first loading the full dataset into Pandas:
+
+```python
+from radar_quality import profile
+
+report = profile(
+    r"D:\data\orders.parquet",
+    title="Orders quality profile",
+    include_correlations=False,  # optional: skip the extra correlation scan
+)
+report.to_file(r"D:\reports\orders-quality.html")
+```
+
+Supported inputs:
+
+| Input | Behavior / limit |
+|---|---|
+| CSV, TSV, Parquet | Scanned locally by DuckDB; maximum file size 1 GB |
+| XLSX | First worksheet only; maximum file size 128 MB |
+| Pandas DataFrame | In-memory input; bounded by available RAM and DuckDB's configured 4 GB limit |
+
+`profile()` calculates correlations by default, bounded to 20 numeric columns.
+For speed, set `include_correlations=False`. Exact duplicates are deliberately
+separate and opt-in because wide or large datasets can make that check costly:
+
+```python
+from radar_quality import count_duplicate_rows, profile_column
+
+duplicates = count_duplicate_rows(r"D:\data\orders.parquet")
+region_detail = profile_column(r"D:\data\orders.parquet", "customer_state")
+print(duplicates)
+print(region_detail)
+```
+
+## Cleaning
+
+Cleaning is opt-in and writes a new CSV or Parquet file; the source is never
+overwritten. Missing values are not automatically imputed.
+
+```python
+from radar_quality import clean_dataset
+
+result = clean_dataset(
+    r"D:\data\orders.csv",
+    r"D:\reports\orders-cleaned.parquet",
+    trim_text=True,
+    blanks_to_null=True,
+    drop_duplicates=False,
+)
+print(result)
+```
+
+## Use from another project
+
+After this repository is pushed to GitHub, install it directly from the
+repository:
+
+```powershell
+python -m pip install "git+https://github.com/shammatthews-life/radar-quality.git"
+```
+
+The package can also be built as a wheel:
+
+```powershell
+python -m pip install build
+python -m build
+python -m pip install .\dist\radar_quality-0.1.0-py3-none-any.whl
+```
+
+To publish to PyPI, first confirm the package name is available and configure
+your own PyPI account and credentials. This repository does not publish to
+PyPI automatically.
+
+## Performance sample
+
+Indicative one-run measurements on the included Olist tables; profiling
+includes the default bounded correlation calculation. Exact duplicate
+counting is excluded.
+
+| Input | Rows × columns | Size | Profile time |
+|---|---:|---:|---:|
+| Products CSV | 32,951 × 9 | 2.27 MB | 0.43 s |
+| Orders CSV | 99,441 × 8 | 16.84 MB | 0.65 s |
+| Order items CSV | 112,650 × 7 | 14.72 MB | 0.86 s |
+| Geolocation CSV | 1,000,163 × 5 | 58.44 MB | 1.25 s |
+| Order items Parquet | 112,650 × 7 | 7.24 MB | 0.55 s |
+| Order items DataFrame | 112,650 × 7 | 14.72 MB source CSV | 0.64 s* |
+
+`*` Reading the CSV into Pandas took a further 0.39 s and the resulting
+DataFrame used about 36 MB. Standalone HTML output was approximately 4.64 MB
+because Plotly is embedded for offline viewing; JSON profiles were 2.5–6.3
+KB. First HTML rendering paid a one-time Plotly import cost. These are local,
+single-run measurements, not a 1 GB production guarantee—benchmark your own
+schema and deployment machine.
+
+## Optional local Qwen summary
+
+The package can request a concise narrative from Qwen through a local Ollama
+service. It sends aggregate profile statistics only, not source rows. Install
+Ollama and pull `qwen3:8b` separately if you want this optional feature.
+Hosted applications need their own reachable Ollama service; your local model
+is not automatically available in the cloud.
+
+## Tests
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+The tests cover file and DataFrame profiling, HTML/JSON exports, cleaning,
+numeric/categorical column details, duplicate counting, and correlations.
+
+## Current scope
+
+Radar Quality profiles one dataset at a time. Train/test drift comparisons
+(Sweetviz-style) and D-Tale-style interactive table editing are not included.

@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "radar-quality"
+version = "0.1.0"
+description = "DuckDB-backed data-quality profiling with interactive HTML and JSON reports"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "duckdb>=1.2,<2",
+    "numpy>=2.0,<3",
+    "openpyxl>=3.1,<4",
+    "pandas>=2.2,<3",
+    "plotly>=5.24,<7",
+]
+
+[tool.setuptools]
+packages = ["radar_quality"]
