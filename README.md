@@ -35,25 +35,52 @@ Editable installation is useful while developing. For a normal local install,
 use `python -m pip install .`. Dependencies and package metadata are defined in
 [`pyproject.toml`](pyproject.toml).
 
-## Run the screen-recording demo
+## Run the LinkedIn screen-recording demo
 
-The repository includes [`demo.py`](demo.py), which profiles the Olist
-products CSV in the neighboring project data folder and opens the generated
-interactive report in your browser:
-
-```powershell
-python demo.py
-```
-
-By default, the report is saved to `output/radar-quality-olist-demo.html`.
-Provide a different supported file with:
+Run [`linkedin_demo.py`](linkedin_demo.py) to profile the Olist products CSV
+from the neighboring project data folder, print measured findings, and create
+standalone HTML and aggregate JSON reports:
 
 ```powershell
-python demo.py --data "D:\data\your-file.csv"
+python linkedin_demo.py
 ```
 
-Suppress browser launch with `--no-open`. The `output/` folder is local and
-Git-ignored.
+By default, the reports are saved to `output/radar-quality-linkedin-demo.html`
+and `output/radar-quality-linkedin-demo.json`. The HTML report opens in your
+browser. To profile a different supported dataset:
+
+```powershell
+python linkedin_demo.py `
+  --data "D:\data\your-file.csv" `
+  --output "D:\reports\your-file-quality.html"
+```
+
+The JSON path defaults to the same name as the HTML file with a `.json`
+extension; override it with `--json-output`. Use `--no-open` to save reports
+without launching a browser. The `output/` folder is local and Git-ignored.
+`demo.py` remains available as a backward-compatible alias.
+
+### Example findings for a LinkedIn post
+
+The included Olist products file contains 32,951 rows and 9 columns. A local
+run reported 99.2% cell completeness and 2,448 missing or blank cells. The
+profiler also counted four zero numeric values and no negative numeric values;
+zeros are signals to investigate, not automatically errors. Exact duplicate
+counting is opt-in and was not run for this example.
+
+Use findings from your own run in your post, and describe them as profile
+signals rather than confirmed business defects. For example:
+
+> I built Radar Quality, a Python profiler that creates interactive,
+> self-contained HTML reports from local datasets. On the Olist products data,
+> it scanned 32,951 rows across 9 columns, found 99.2% completeness, and
+> surfaced 2,448 missing or blank cells for review. The report helps analysts
+> investigate data before modelling; it does not decide whether a value is
+> wrong. Built with Python, Pandas, DuckDB, and Plotly.
+
+Do not upload private datasets or reports containing sensitive metadata to
+LinkedIn. The generated profile contains aggregate statistics and column
+names, not source rows.
 
 ## Use with a DataFrame
 
@@ -111,6 +138,26 @@ region_detail = profile_column(r"D:\data\orders.parquet", "customer_state")
 print(duplicates)
 print(region_detail)
 ```
+
+For datasets with latitude and longitude columns, the reusable
+`geographic_grid()` helper validates coordinate ranges and returns rounded,
+aggregated cells for mapping—rather than individual location records:
+
+```python
+from radar_quality import geographic_grid
+
+cells = geographic_grid(
+    r"D:\data\locations.csv",
+    latitude_column="latitude",
+    longitude_column="longitude",
+    precision=2,
+    max_cells=3000,
+)
+print(cells.head())
+```
+
+`precision` controls coordinate rounding (0–5 decimal places); only valid
+latitude/longitude pairs are included. `max_cells` bounds the returned result.
 
 ## Cleaning
 

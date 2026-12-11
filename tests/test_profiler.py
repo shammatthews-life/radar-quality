@@ -9,6 +9,7 @@ from radar_quality import (
     clean_dataset,
     count_duplicate_rows,
     correlation_matrix,
+    geographic_grid,
     profile_column,
     profile_dataset,
     profile_dataframe,
@@ -113,6 +114,21 @@ class DataQualityTests(unittest.TestCase):
 
         self.assertEqual(int(report["profile"].loc[0, "negative"]), 1)
         self.assertEqual(int(report["profile"].loc[0, "zero"]), 1)
+
+    def test_geographic_grid_aggregates_valid_coordinate_cells(self):
+        frame = pd.DataFrame(
+            {
+                "lat": [-23.5505, -23.5506, 91.0, None],
+                "lon": [-46.6333, -46.6332, -46.0, -46.0],
+            }
+        )
+
+        grid = geographic_grid(frame, "lat", "lon", precision=2, max_cells=10)
+
+        self.assertEqual(len(grid), 1)
+        self.assertEqual(int(grid.loc[0, "observations"]), 2)
+        self.assertAlmostEqual(float(grid.loc[0, "latitude"]), -23.55)
+        self.assertAlmostEqual(float(grid.loc[0, "longitude"]), -46.63)
 
     def test_high_cardinality_categories_skip_unhelpful_frequency_breakdown(self):
         source = Path(self.temporary_directory.name) / "ids.csv"

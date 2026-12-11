@@ -328,6 +328,60 @@ def correlation_matrix(
         connection.close()
 
 
+def geographic_grid(
+    source: str | Path | pd.DataFrame,
+    latitude_column: str,
+    longitude_column: str,
+    *,
+    precision: int = 2,
+    max_cells: int = 3000,
+) -> pd.DataFrame:
+    """Return bounded, rounded coordinate cells and counts for mapping."""
+    if (
+        not isinstance(precision, int)
+        or isinstance(precision, bool)
+        or not 0 <= precision <= 5
+    ):
+        raise ValueError("precision must be an integer from 0 to 5.")
+    if (
+        not isinstance(max_cells, int)
+        or isinstance(max_cells, bool)
+        or not 1 <= max_cells <= 10000
+    ):
+        raise ValueError("max_cells must be an integer from 1 to 10000.")
+    if isinstance(source, pd.DataFrame):
+        connection, schema = _connect_dataframe(source)
+    else:
+        connection, _, schema = _connect(source)
+    try:
+        latitude_type = _column_type(schema, latitude_column)
+        longitude_type = _column_type(schema, longitude_column)
+        for column, dtype in (
+            (latitude_column, latitude_type),
+            (longitude_column, longitude_type),
+        ):
+            if not NUMERIC_TYPE.search(dtype) and not _is_text(dtype):
+                raise ValueError(f"Coordinate column must be numeric: {column}")
+
+        latitude = f"TRY_CAST({_quote_identifier(latitude_column)} AS DOUBLE)"
+        longitude = f"TRY_CAST({_quote_identifier(longitude_column)} AS DOUBLE)"
+        return connection.execute(
+            f"""
+            SELECT ROUND({latitude}, {precision}) AS latitude,
+                ROUND({longitude}, {precision}) AS longitude,
+                COUNT(*) AS observations
+            FROM source
+            WHERE {latitude} BETWEEN -90 AND 90
+                AND {longitude} BETWEEN -180 AND 180
+            GROUP BY 1, 2
+            ORDER BY observations DESC, latitude, longitude
+            LIMIT {max_cells}
+            """
+        ).fetchdf()
+    finally:
+        connection.close()
+
+
 def count_duplicate_rows(source: str | Path | pd.DataFrame) -> int:
     """Count excess exact duplicate rows; this can be expensive on wide files."""
     if isinstance(source, pd.DataFrame):
