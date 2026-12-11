@@ -167,3 +167,9 @@ numeric/categorical column details, duplicate counting, and correlations.
 
 Radar Quality profiles one dataset at a time. Train/test drift comparisons
 (Sweetviz-style) and D-Tale-style interactive table editing are not included.
+
+## License
+
+No license is included. Public visibility does not grant permission to reuse,
+modify, or redistribute this project; obtain permission from the repository
+owner before doing so.
