@@ -26,14 +26,16 @@ Python 3.10 or later is required. From this repository:
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -e .
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -e .
 ```
 
-Editable installation is useful while developing. For a normal local install,
-use `python -m pip install .`. Dependencies and package metadata are defined in
-[`pyproject.toml`](pyproject.toml).
+You do not need to activate the virtual environment, so this also works when
+PowerShell script activation is restricted. Always use the environment's
+`python.exe` for both installation and running the demo. Editable installation
+is useful while developing. For a normal local install, use
+`.\.venv\Scripts\python.exe -m pip install .`. Dependencies and package
+metadata are defined in [`pyproject.toml`](pyproject.toml).
 
 ## Run the LinkedIn screen-recording demo
 
@@ -42,7 +44,7 @@ from the neighboring project data folder, print measured findings, and create
 standalone HTML and aggregate JSON reports:
 
 ```powershell
-python linkedin_demo.py
+.\.venv\Scripts\python.exe .\linkedin_demo.py
 ```
 
 By default, the reports are saved to `output/radar-quality-linkedin-demo.html`
@@ -50,7 +52,7 @@ and `output/radar-quality-linkedin-demo.json`. The HTML report opens in your
 browser. To profile a different supported dataset:
 
 ```powershell
-python linkedin_demo.py `
+.\.venv\Scripts\python.exe .\linkedin_demo.py `
   --data "D:\data\your-file.csv" `
   --output "D:\reports\your-file-quality.html"
 ```
@@ -59,6 +61,15 @@ The JSON path defaults to the same name as the HTML file with a `.json`
 extension; override it with `--json-output`. Use `--no-open` to save reports
 without launching a browser. The `output/` folder is local and Git-ignored.
 `demo.py` remains available as a backward-compatible alias.
+
+If you are using the parent `day 1` workspace's existing virtual environment,
+install and run the library from that interpreter instead:
+
+```powershell
+Set-Location "D:\linked in\day 1"
+.\.venv\Scripts\python.exe -m pip install -e .\radar-quality
+.\.venv\Scripts\python.exe .\radar-quality\linkedin_demo.py
+```
 
 ### Example findings for a LinkedIn post
 
