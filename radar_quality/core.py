@@ -7,7 +7,6 @@ import os
 import re
 import urllib.error
 import urllib.request
-from html import escape
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -356,147 +355,9 @@ def render_profile_report(
     profile: dict[str, Any], title: str | None = None
 ) -> str:
     """Build a self-contained HTML report without embedding source rows."""
-    import plotly.express as px
-    import plotly.io as pio
+    from .report_html import render_profile_html
 
-    profile_frame = profile["profile"]
-    missing_cells = int(profile_frame["nulls"].sum() + profile_frame["blanks"].sum())
-    cell_count = int(profile["rows"] * profile["columns"])
-    completeness = 100 * (1 - missing_cells / cell_count) if cell_count else 100.0
-    duplicate_rows = profile.get("duplicate_rows")
-    duplicate_text = (
-        f"{int(duplicate_rows):,}" if duplicate_rows is not None else "Not checked"
-    )
-    table = profile_frame.to_html(
-        index=False,
-        border=0,
-        escape=True,
-        classes="profile-table",
-        float_format=lambda value: f"{value:.2f}",
-    )
-    filename = escape(Path(profile["path"]).name)
-    report_title = escape(title or "Data quality report")
-    charts: list[str] = []
-    missing_plot = (
-        profile_frame.loc[profile_frame["missing_pct"].gt(0)]
-        .nlargest(20, "missing_pct")
-        .sort_values("missing_pct")
-    )
-    if not missing_plot.empty:
-        missing_figure = px.bar(
-            missing_plot,
-            x="missing_pct",
-            y="column",
-            orientation="h",
-            labels={"missing_pct": "Missing / blank (%)", "column": ""},
-            color="missing_pct",
-            color_continuous_scale=["#BFEDE7", "#FBBF24", "#EF6461"],
-            title="Columns with the most missing values",
-        )
-        missing_figure.update_layout(coloraxis_showscale=False, template="plotly_white")
-        missing_figure.update_xaxes(ticksuffix="%")
-        charts.append(
-            pio.to_html(
-                missing_figure,
-                full_html=False,
-                include_plotlyjs=True,
-                div_id="radar-quality-missingness",
-                config={"responsive": True},
-            )
-        )
-
-    correlations = profile.get("correlations")
-    if isinstance(correlations, pd.DataFrame) and len(correlations.columns) >= 2:
-        correlation_figure = px.imshow(
-            correlations,
-            zmin=-1,
-            zmax=1,
-            color_continuous_midpoint=0,
-            color_continuous_scale="RdBu",
-            aspect="auto",
-            text_auto=".2f",
-            title="Pearson correlation matrix",
-        )
-        correlation_figure.update_layout(template="plotly_white")
-        charts.append(
-            pio.to_html(
-                correlation_figure,
-                full_html=False,
-                include_plotlyjs=not charts,
-                div_id="radar-quality-correlations",
-                config={"responsive": True},
-            )
-        )
-    chart_markup = (
-        "\n".join(charts)
-        if charts
-        else '<p class="muted">No missingness or correlation charts are available for this dataset.</p>'
-    )
-    if missing_plot.empty:
-        chart_markup = (
-            '<p class="muted">No null or whitespace-only cells were detected.</p>'
-            + chart_markup
-        )
-    omitted_correlations = int(profile.get("correlation_omitted_columns", 0))
-    omitted_note = (
-        f"<p class=\"muted\">{omitted_correlations} numeric columns were omitted from "
-        "the bounded correlation view.</p>"
-        if omitted_correlations
-        else ""
-    )
-    return f"""<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{report_title} · {filename}</title>
-<style>
-body {{ margin: 0; background: #f4f7fb; color: #102a43; font: 15px/1.5 Segoe UI, sans-serif; }}
-main {{ max-width: 1280px; margin: 36px auto; padding: 0 24px; }}
-header, section {{ background: white; border: 1px solid #e3eaf2; border-radius: 14px; padding: 24px; margin-bottom: 20px; }}
-h1 {{ margin: 0 0 6px; font-size: 30px; }}
-.muted {{ color: #607387; }}
-.metrics {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }}
-.metric {{ padding: 14px; background: #f5f8fc; border-radius: 10px; }}
-.metric strong {{ display: block; font-size: 23px; }}
-.table-wrap {{ overflow-x: auto; }}
-table {{ border-collapse: collapse; width: 100%; font-size: 13px; }}
-th, td {{ text-align: left; padding: 9px 10px; border-bottom: 1px solid #e8edf3; }}
-th {{ background: #f5f8fc; position: sticky; top: 0; }}
-footer {{ color: #607387; font-size: 12px; padding: 8px; }}
-</style>
-</head>
-<body><main>
-<header>
-  <p class="muted">Data Quality Studio · Local analysis</p>
-  <h1>{report_title}</h1>
-  <p class="muted">{filename} · {escape(str(profile['format']).upper())} ·
-     {int(profile['file_size_bytes']) / 1024**2:,.1f} MB</p>
-  <div class="metrics">
-    <div class="metric">Rows<strong>{int(profile['rows']):,}</strong></div>
-    <div class="metric">Columns<strong>{int(profile['columns']):,}</strong></div>
-    <div class="metric">Cell completeness<strong>{completeness:.1f}%</strong></div>
-    <div class="metric">Null / blank cells<strong>{missing_cells:,}</strong></div>
-    <div class="metric">Exact duplicate rows<strong>{duplicate_text}</strong></div>
-  </div>
-</header>
-<section>
-  <h2>Interactive diagnostics</h2>
-  <p class="muted">Charts are embedded in this HTML file and work offline. Correlations
-  describe linear association, not causation.</p>
-  {chart_markup}
-  {omitted_note}
-</section>
-<section>
-  <h2>Column profile</h2>
-  <p class="muted">Distinct counts are approximate. Blank text includes whitespace-only values.
-  Outlier counts are available for the selected numeric column in the interactive app.</p>
-  <div class="table-wrap">{table}</div>
-</section>
-<footer>Generated locally. This report contains aggregate statistics, not source records.
-Missingness, concentration, and correlation are descriptive signals—not proof of error,
-causation, or unfairness.</footer>
-</main></body></html>"""
+    return render_profile_html(profile, title, NUMERIC_TYPE)
 
 
 def write_profile_report(profile: dict[str, Any], output_path: str | Path) -> Path:

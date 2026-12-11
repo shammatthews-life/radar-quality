@@ -134,9 +134,28 @@ class DataQualityTests(unittest.TestCase):
 
         self.assertIn("Data quality report", html)
         self.assertIn("Not checked", html)
+        self.assertIn("Executive overview", html)
+        self.assertIn("Data health checks", html)
+        self.assertIn("Column explorer", html)
+        self.assertIn("Relationships & numeric profile", html)
+        self.assertIn("column-search", html)
+        self.assertIn("radar-quality-missingness-overview", html)
+        self.assertIn("radar-quality-missingness-health", html)
         self.assertNotIn("Retail", html)
         self.assertEqual(written, output.resolve())
         self.assertEqual(written.read_text(encoding="utf-8"), html)
+
+    def test_html_report_handles_categorical_only_data_without_correlations(self):
+        report = profile(
+            pd.DataFrame({"region": ["north", "south", "north"]}),
+            include_correlations=False,
+        )
+
+        html = report.to_html()
+
+        self.assertIn("No numeric fields in this dataset", html)
+        self.assertIn("No pairwise correlation chart available", html)
+        self.assertIn("Column explorer", html)
 
     def test_public_report_api_profiles_dataframes_and_exports_html_and_json(self):
         frame = pd.read_csv(self.source)

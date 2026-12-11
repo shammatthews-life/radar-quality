@@ -13,6 +13,13 @@ cardinality, numeric summaries, review flags, missingness, and (when enabled)
 a numeric correlation matrix. It does not embed source rows. Correlations and
 distribution signals are descriptive, not causal findings or proof of bias.
 
+The report is organized into four navigable sections: **Executive overview**
+for dataset-level KPIs, **Data health** for missingness and numeric checks,
+**Column explorer** for searchable, filterable, sortable field profiles, and
+**Relationships** for correlation rankings and numeric summaries. It avoids a
+single composite “quality score” because acceptable values depend on business
+rules that the profiler cannot infer.
+
 ## Install
 
 Python 3.10 or later is required. From this repository:
@@ -31,7 +38,7 @@ use `python -m pip install .`. Dependencies and package metadata are defined in
 ## Run the screen-recording demo
 
 The repository includes [`demo.py`](demo.py), which profiles the Olist
-order-items CSV in the neighboring project data folder and opens the generated
+products CSV in the neighboring project data folder and opens the generated
 interactive report in your browser:
 
 ```powershell

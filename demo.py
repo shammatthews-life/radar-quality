@@ -11,7 +11,7 @@ from radar_quality import profile
 
 REPOSITORY_ROOT = Path(__file__).resolve().parent
 DEFAULT_DATA = (
-    REPOSITORY_ROOT.parent / "data" / "raw" / "olist_order_items_dataset.csv"
+    REPOSITORY_ROOT.parent / "data" / "raw" / "olist_products_dataset.csv"
 )
 DEFAULT_REPORT = REPOSITORY_ROOT / "output" / "radar-quality-olist-demo.html"
 
@@ -55,8 +55,6 @@ def main() -> int:
     summary = report.summary
     columns = report.columns
     missing_cells = int(summary["missing_cells"])
-    negative_values = int(columns["negative"].fillna(0).sum())
-    zero_values = int(columns["zero"].fillna(0).sum())
     duplicate_rows = summary["duplicate_rows"]
 
     print("\nPROFILE SUMMARY")
@@ -64,8 +62,13 @@ def main() -> int:
     print(f"Columns: {summary['columns']:,}")
     print(f"Completeness: {summary['completeness_pct']:.1f}%")
     print(f"Missing / blank cells: {missing_cells:,}")
-    print(f"Negative numeric values: {negative_values:,}")
-    print(f"Zero numeric values: {zero_values:,}")
+    if "negative" in columns and "zero" in columns:
+        negative_values = int(columns["negative"].fillna(0).sum())
+        zero_values = int(columns["zero"].fillna(0).sum())
+        print(f"Negative numeric values: {negative_values:,}")
+        print(f"Zero numeric values: {zero_values:,}")
+    else:
+        print("Numeric value checks: not applicable (no numeric fields detected)")
     print(
         "Exact duplicate rows: "
         + ("not checked" if duplicate_rows is None else f"{duplicate_rows:,}")
